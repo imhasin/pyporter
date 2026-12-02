@@ -30,7 +30,11 @@ DEFAULT_TIMEOUT = 120
 COPY_MAX_BYTES = 256 * 1024 * 1024  # --copy-other: plain copies, never parsed
 
 
-class PortTimeout(Exception):
+class PortTimeout(BaseException):
+    # BaseException, not Exception: the engine deliberately catches Exception
+    # around each pass/fixer so one bad pass can't lose a file. A timeout that
+    # fired inside one of those blocks used to be swallowed there, and the
+    # file kept porting past --timeout (seen under coverage, where it's slower).
     pass
 
 

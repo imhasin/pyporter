@@ -1,0 +1,632 @@
+{
+ "flags": {
+  "2to3": {
+   "category": null,
+   "false_alarms": [],
+   "fpr": 0.0,
+   "misses": [
+    "div-unknown-operands",
+    "div-augassign-unknown",
+    "div-sum-over-len",
+    "input-eval",
+    "round-half",
+    "exec-in-function",
+    "compare-with-none",
+    "exception-message",
+    "getslice",
+    "pickle-load-py2-data",
+    "dictmixin",
+    "eq-without-hash",
+    "socket-bytes-concat",
+    "http-body-split",
+    "popen2-module",
+    "coerce-builtin",
+    "os-path-walk",
+    "high-bytes-literal-text",
+    "bytes-percent-format",
+    "div-attr-operands",
+    "div-func-return"
+   ],
+   "negatives": 27,
+   "positives": 22,
+   "snippet": {
+    "f1": 0.08695652173913045,
+    "fn": 21,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 0.045454545454545456,
+    "tp": 1
+   }
+  },
+  "futurize": {
+   "category": null,
+   "false_alarms": [],
+   "fpr": 0.0,
+   "misses": [
+    "div-unknown-operands",
+    "div-augassign-unknown",
+    "div-sum-over-len",
+    "input-eval",
+    "round-half",
+    "exec-in-function",
+    "compare-with-none",
+    "exception-message",
+    "getslice",
+    "pickle-load-py2-data",
+    "dictmixin",
+    "eq-without-hash",
+    "socket-bytes-concat",
+    "http-body-split",
+    "popen2-module",
+    "coerce-builtin",
+    "os-path-walk",
+    "high-bytes-literal-text",
+    "bytes-percent-format",
+    "div-attr-operands",
+    "div-func-return"
+   ],
+   "negatives": 27,
+   "positives": 22,
+   "snippet": {
+    "f1": 0.08695652173913045,
+    "fn": 21,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 0.045454545454545456,
+    "tp": 1
+   }
+  },
+  "modernize": {
+   "category": null,
+   "false_alarms": [],
+   "fpr": 0.0,
+   "misses": [
+    "div-unknown-operands",
+    "div-augassign-unknown",
+    "div-sum-over-len",
+    "input-eval",
+    "round-half",
+    "exec-in-function",
+    "compare-with-none",
+    "exception-message",
+    "getslice",
+    "pickle-load-py2-data",
+    "dictmixin",
+    "eq-without-hash",
+    "socket-bytes-concat",
+    "http-body-split",
+    "popen2-module",
+    "coerce-builtin",
+    "os-path-walk",
+    "high-bytes-literal-text",
+    "bytes-percent-format",
+    "div-attr-operands",
+    "div-func-return"
+   ],
+   "negatives": 27,
+   "positives": 22,
+   "snippet": {
+    "f1": 0.08695652173913045,
+    "fn": 21,
+    "fp": 0,
+    "precision": 1.0,
+    "recall": 0.045454545454545456,
+    "tp": 1
+   }
+  },
+  "pyporter": {
+   "category": {
+    "f1": 0.9302325581395349,
+    "fn": 2,
+    "fp": 1,
+    "precision": 0.9523809523809523,
+    "recall": 0.9090909090909091,
+    "tp": 20
+   },
+   "false_alarms": [
+    "dunder-div"
+   ],
+   "fpr": 0.037037037037037035,
+   "misses": [
+    "http-body-split",
+    "high-bytes-literal-text"
+   ],
+   "negatives": 27,
+   "positives": 22,
+   "snippet": {
+    "f1": 0.9302325581395349,
+    "fn": 2,
+    "fp": 1,
+    "precision": 0.9523809523809523,
+    "recall": 0.9090909090909091,
+    "tp": 20
+   }
+  }
+ },
+ "table": {
+  "2to3": {
+   "01_print": [
+    "yes",
+    "yes"
+   ],
+   "02_division": [
+    "yes",
+    "NO"
+   ],
+   "03_dicts": [
+    "yes",
+    "yes"
+   ],
+   "04_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "05_strings": [
+    "NO",
+    "NO"
+   ],
+   "06_iterators": [
+    "yes",
+    "yes"
+   ],
+   "07_numbers": [
+    "yes",
+    "yes"
+   ],
+   "08_cmp_sort": [
+    "yes",
+    "NO"
+   ],
+   "09_stdlib": [
+    "yes",
+    "NO"
+   ],
+   "10_classes": [
+    "yes",
+    "NO"
+   ],
+   "11_bytes_exploit": [
+    "yes",
+    "NO"
+   ],
+   "12_exec_misc": [
+    "yes",
+    "NO"
+   ],
+   "13_future": [
+    "yes",
+    "yes"
+   ],
+   "14_tabs": [
+    "NO",
+    "NO"
+   ],
+   "15_string_module": [
+    "yes",
+    "NO"
+   ],
+   "16_sets_exceptions": [
+    "yes",
+    "NO"
+   ],
+   "17_codecs": [
+    "yes",
+    "NO"
+   ],
+   "18_misc_builtins": [
+    "yes",
+    "NO"
+   ],
+   "19_unicode_literals": [
+    "yes",
+    "yes"
+   ],
+   "bof_exploit": [
+    "yes",
+    "n/a"
+   ],
+   "web_exploit": [
+    "yes",
+    "n/a"
+   ]
+  },
+  "futurize": {
+   "01_print": [
+    "yes",
+    "yes"
+   ],
+   "02_division": [
+    "yes",
+    "NO"
+   ],
+   "03_dicts": [
+    "yes",
+    "yes"
+   ],
+   "04_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "05_strings": [
+    "NO",
+    "NO"
+   ],
+   "06_iterators": [
+    "yes",
+    "yes"
+   ],
+   "07_numbers": [
+    "yes",
+    "yes"
+   ],
+   "08_cmp_sort": [
+    "yes",
+    "NO"
+   ],
+   "09_stdlib": [
+    "yes",
+    "NO"
+   ],
+   "10_classes": [
+    "yes",
+    "NO"
+   ],
+   "11_bytes_exploit": [
+    "yes",
+    "NO"
+   ],
+   "12_exec_misc": [
+    "yes",
+    "yes"
+   ],
+   "13_future": [
+    "yes",
+    "yes"
+   ],
+   "14_tabs": [
+    "NO",
+    "NO"
+   ],
+   "15_string_module": [
+    "yes",
+    "NO"
+   ],
+   "16_sets_exceptions": [
+    "yes",
+    "NO"
+   ],
+   "17_codecs": [
+    "yes",
+    "NO"
+   ],
+   "18_misc_builtins": [
+    "yes",
+    "NO"
+   ],
+   "19_unicode_literals": [
+    "yes",
+    "yes"
+   ],
+   "bof_exploit": [
+    "yes",
+    "n/a"
+   ],
+   "web_exploit": [
+    "yes",
+    "n/a"
+   ]
+  },
+  "modernize": {
+   "01_print": [
+    "yes",
+    "yes"
+   ],
+   "02_division": [
+    "yes",
+    "NO"
+   ],
+   "03_dicts": [
+    "yes",
+    "NO"
+   ],
+   "04_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "05_strings": [
+    "NO",
+    "NO"
+   ],
+   "06_iterators": [
+    "yes",
+    "NO"
+   ],
+   "07_numbers": [
+    "yes",
+    "yes"
+   ],
+   "08_cmp_sort": [
+    "yes",
+    "NO"
+   ],
+   "09_stdlib": [
+    "yes",
+    "NO"
+   ],
+   "10_classes": [
+    "yes",
+    "NO"
+   ],
+   "11_bytes_exploit": [
+    "yes",
+    "NO"
+   ],
+   "12_exec_misc": [
+    "yes",
+    "NO"
+   ],
+   "13_future": [
+    "yes",
+    "yes"
+   ],
+   "14_tabs": [
+    "NO",
+    "NO"
+   ],
+   "15_string_module": [
+    "yes",
+    "NO"
+   ],
+   "16_sets_exceptions": [
+    "yes",
+    "NO"
+   ],
+   "17_codecs": [
+    "yes",
+    "NO"
+   ],
+   "18_misc_builtins": [
+    "yes",
+    "NO"
+   ],
+   "19_unicode_literals": [
+    "yes",
+    "yes"
+   ],
+   "bof_exploit": [
+    "yes",
+    "n/a"
+   ],
+   "web_exploit": [
+    "yes",
+    "n/a"
+   ]
+  },
+  "pyporter": {
+   "01_print": [
+    "yes",
+    "yes"
+   ],
+   "02_division": [
+    "yes",
+    "NO"
+   ],
+   "03_dicts": [
+    "yes",
+    "yes"
+   ],
+   "04_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "05_strings": [
+    "yes",
+    "yes"
+   ],
+   "06_iterators": [
+    "yes",
+    "yes"
+   ],
+   "07_numbers": [
+    "yes",
+    "yes"
+   ],
+   "08_cmp_sort": [
+    "yes",
+    "yes"
+   ],
+   "09_stdlib": [
+    "yes",
+    "yes"
+   ],
+   "10_classes": [
+    "yes",
+    "NO"
+   ],
+   "11_bytes_exploit": [
+    "yes",
+    "yes"
+   ],
+   "12_exec_misc": [
+    "yes",
+    "yes"
+   ],
+   "13_future": [
+    "yes",
+    "yes"
+   ],
+   "14_tabs": [
+    "yes",
+    "yes"
+   ],
+   "15_string_module": [
+    "yes",
+    "yes"
+   ],
+   "16_sets_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "17_codecs": [
+    "yes",
+    "yes"
+   ],
+   "18_misc_builtins": [
+    "yes",
+    "NO"
+   ],
+   "19_unicode_literals": [
+    "yes",
+    "yes"
+   ],
+   "bof_exploit": [
+    "yes",
+    "n/a"
+   ],
+   "web_exploit": [
+    "yes",
+    "n/a"
+   ]
+  },
+  "pyporter --safe": {
+   "01_print": [
+    "yes",
+    "yes"
+   ],
+   "02_division": [
+    "yes",
+    "yes"
+   ],
+   "03_dicts": [
+    "yes",
+    "yes"
+   ],
+   "04_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "05_strings": [
+    "yes",
+    "yes"
+   ],
+   "06_iterators": [
+    "yes",
+    "yes"
+   ],
+   "07_numbers": [
+    "yes",
+    "yes"
+   ],
+   "08_cmp_sort": [
+    "yes",
+    "yes"
+   ],
+   "09_stdlib": [
+    "yes",
+    "yes"
+   ],
+   "10_classes": [
+    "yes",
+    "yes"
+   ],
+   "11_bytes_exploit": [
+    "yes",
+    "yes"
+   ],
+   "12_exec_misc": [
+    "yes",
+    "yes"
+   ],
+   "13_future": [
+    "yes",
+    "yes"
+   ],
+   "14_tabs": [
+    "yes",
+    "yes"
+   ],
+   "15_string_module": [
+    "yes",
+    "yes"
+   ],
+   "16_sets_exceptions": [
+    "yes",
+    "yes"
+   ],
+   "17_codecs": [
+    "yes",
+    "yes"
+   ],
+   "18_misc_builtins": [
+    "yes",
+    "yes"
+   ],
+   "19_unicode_literals": [
+    "yes",
+    "yes"
+   ],
+   "bof_exploit": [
+    "yes",
+    "n/a"
+   ],
+   "web_exploit": [
+    "yes",
+    "n/a"
+   ]
+  }
+ },
+ "throughput": {
+  "2to3": {
+   "bytes": 91940,
+   "files": 210,
+   "files_per_s": 240.34738877651384,
+   "lines": 3670,
+   "lines_per_s": 4200.356746713361,
+   "mb_per_s": 0.10522637582910802,
+   "seconds": 0.8737353090000397
+  },
+  "futurize": {
+   "bytes": 91940,
+   "files": 210,
+   "files_per_s": 160.37127973461867,
+   "lines": 3670,
+   "lines_per_s": 2802.6790315526214,
+   "mb_per_s": 0.07021207361333733,
+   "seconds": 1.3094613970001774
+  },
+  "modernize": {
+   "bytes": 91940,
+   "files": 210,
+   "files_per_s": 259.7742665533978,
+   "lines": 3670,
+   "lines_per_s": 4539.864563099857,
+   "mb_per_s": 0.11373164793771141,
+   "seconds": 0.808394159999807
+  },
+  "pyporter": {
+   "bytes": 91940,
+   "files": 210,
+   "files_per_s": 15.619587309776893,
+   "lines": 3670,
+   "lines_per_s": 272.97088298514853,
+   "mb_per_s": 0.006838404082194703,
+   "seconds": 13.444657392999943
+  },
+  "pyporter --safe": {
+   "bytes": 91940,
+   "files": 210,
+   "files_per_s": 16.138475744163863,
+   "lines": 3670,
+   "lines_per_s": 282.03907610038755,
+   "mb_per_s": 0.007065578380563931,
+   "seconds": 13.012381301000005
+  }
+ },
+ "timing": {
+  "2to3": 2.503152881000233,
+  "futurize": 2.7492583769997054,
+  "modernize": 2.532511776000547,
+  "pyporter": 3.2743596619998243,
+  "pyporter --safe": 3.127029799999491
+ }
+}

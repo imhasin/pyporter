@@ -7,3 +7,5 @@ dist/
 .pytest_cache/
 *.py3.py
 !tests/fixtures/**
+.coverage
+coverage.xml
