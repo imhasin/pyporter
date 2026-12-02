@@ -1,0 +1,47 @@
+site_name: pyporter
+site_description: Static, safety-first Python 2 to Python 3 porter with type-aware passes for division, bytes and str.
+site_url: https://imhasin.github.io/pyporter/
+repo_url: https://github.com/imhasin/pyporter
+repo_name: imhasin/pyporter
+theme:
+  name: material
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: red
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: red
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+  features:
+    - navigation.top
+    - search.suggest
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+plugins:
+  - search
+nav:
+  - Home: index.md
+  - Manual: manual.md
+  - What it handles: handled.md
+  - How it works: how-it-works.md
+  - Benchmark: benchmark.md
+  - Scope and safety: scope.md
+  - Development: development.md
+  - Changelog: https://github.com/imhasin/pyporter/blob/main/CHANGELOG.md

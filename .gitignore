@@ -9,3 +9,4 @@ dist/
 !tests/fixtures/**
 .coverage
 coverage.xml
+site/
