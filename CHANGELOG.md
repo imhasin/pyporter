@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-02
+
+### Added
+- `pyporter` CLI: ports files, directories (mirrored into a new tree) or stdin; never
+  overwrites inputs; `--diff`, `--dry-run`, `--stdout`, `--exclude`, `--copy-other`,
+  text/JSON reports, `--strict` CI exit code.
+- Python API: `port_source()`, `port_bytes()`, `PortOptions`, `PortResult`.
+- lib2to3 fixer set via `fissix` (works on Python 3.13+), with `fix_input` (adds `eval`),
+  `fix_idioms`, `fix_ws_comma`, `fix_set_literal`, `fix_buffer` and `fix_sorted` replaced or
+  disabled.
+- Type-inferred classic division: `//` when both operands are provably int, `/` kept when a
+  float is involved, TODO otherwise; `--division safe` emits an exact `_py2_div()` helper.
+- Bytes/str inference: `b''` promotion around `struct`, sockets, shellcode-style escapes,
+  hashes, base64/binascii/zlib and binary files; `chr()`/`ord()` rewrites; `.encode()` for
+  provably textual values sent where bytes are required (sockets, hashes, POST data).
+- `cmp()` builtin, `sort/sorted` with `cmp=` (positional or keyword, combined with `key=`),
+  `__cmp__` → rich comparisons, `__div__`/`__idiv__`/`__rdiv__`, `__unicode__`/`__str__` →
+  `__str__`/`__bytes__`.
+- `string` module functions, `string.letters/lowercase/uppercase`, `sys.maxint`,
+  `sys.setdefaultencoding`, codec methods (`hex`, `base64`, `zlib`, `bz2`, `rot13`,
+  `string_escape`), `md5`, `sha`, `sets`, `exceptions`, `UserDict`, `file()`, `buffer()`.
+- Escape-sequence pass (`\N`, `\u`, `\U` in byte strings; invalid escapes; `ur''` literals;
+  non-ASCII bytes literals).
+- Dict-mutation-during-iteration detection, mixed tab/space normalisation, import hoisting
+  and de-duplication, readable names for unpacked tuple parameters.
+- Review flags: `input()`, `round()` (or `--round exact`), `exec` in functions, `None`
+  ordering, `e.message`, pickle compatibility, removed modules and dunder methods,
+  `__eq__` without `__hash__`, multi-iterable `map()`.
+- Output validation with `compile(..., PyCF_ONLY_AST)` (never executed); Python 3 compiler
+  warnings are reported.
+- Test suite: 19 behavioural before/after fixtures (Python 2 output vs ported Python 3
+  output), golden files, transform unit tests, CLI path-safety tests, hostile-input tests.
+- `bench/run_benchmark.py` comparing pyporter, 2to3, futurize and python-modernize.
