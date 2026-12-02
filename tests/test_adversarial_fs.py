@@ -101,7 +101,7 @@ def test_input_never_modified(tmp_path):
 def test_output_not_world_writable(tmp_path):
     src = tmp_path / "x.py"
     src.write_text("print 1\n")
-    os.chmod(src, 0o644)
+    os.chmod(src, 0o600)
     main([str(src), "--report", "none"])
     mode = os.stat(tmp_path / "x.py3.py").st_mode
     assert not mode & stat.S_IWOTH
