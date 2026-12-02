@@ -482,6 +482,15 @@ def _remove_or_flag_stmt(node: Base, ann: Annotator, stats: dict, why: str) -> N
 
 
 def codec_pass(tree: Base, ann: Annotator, stats: dict) -> None:
+    # Fixpoint: one replacement at a time, re-walking afterwards, so chained codec calls like
+    # ``x.encode('hex').decode('hex')`` convert *both* halves (each rewrite removes one codec
+    # trailer and introduces none, so this terminates; the bound guards against pathological input).
+    for _ in range(10000):
+        if not _codec_once(tree, ann, stats):
+            break
+
+
+def _codec_once(tree: Base, ann: Annotator, stats: dict) -> bool:
     for node in list(walk(tree)):
         if node.type != syms.power or node.parent is None:
             continue
@@ -506,7 +515,8 @@ def codec_pass(tree: Base, ann: Annotator, stats: dict) -> None:
             _bump(stats, "codec")
             if "escape" in codec:
                 ann.add(new, "bytes-str", f"str.{key[0]}('{codec}') -> {template.format(x='...')}: operates on bytes in Python 3.")
-            break
+            return True
+    return False
 
 
 def stdlib_pass(tree: Base, ann: Annotator, stats: dict) -> None:
@@ -654,6 +664,21 @@ def _rewrite_import_from(node: Base, ann: Annotator, stats: dict) -> None:
             stmt.replace(new)
             _bump(stats, "stdlib-rename")
         return
+    elif mod == "string":
+        # from string import uppercase/lowercase/letters -> ascii_* (kept under the old name
+        # via `as` so bare uses elsewhere still resolve). digits/punctuation/etc. are unchanged.
+        if "*" in items or not any(it.partition(" as ")[0].strip() in STRING_ATTR_RENAMES for it in items):
+            return
+        out = []
+        for it in items:
+            name, _, alias = it.partition(" as ")
+            name = name.strip()
+            alias = alias.strip()
+            if name in STRING_ATTR_RENAMES:
+                out.append(f"{STRING_ATTR_RENAMES[name]} as {alias or name}")
+            else:
+                out.append(f"{name} as {alias}" if alias else name)
+        new = parse_stmts("from string import " + ", ".join(out))[0].children[0]
     else:
         return
     new.prefix = node.prefix
