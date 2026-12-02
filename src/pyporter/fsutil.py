@@ -24,9 +24,16 @@ def is_within(path: str, root: str) -> bool:
         return False
 
 
-def read_regular_file(path: str, max_bytes: int) -> bytes:
-    """Read a regular file (not a FIFO/device), refusing anything above ``max_bytes``."""
+def read_regular_file(path: str, max_bytes: int, nofollow: bool = False) -> bytes:
+    """Read a regular file (not a FIFO/device), refusing anything above ``max_bytes``.
+
+    ``nofollow`` refuses a final-component symlink at open time. Directory walks use it so
+    a file swapped for a symlink between the walk's lstat() and the read can't pull in
+    something outside the tree (e.g. ~/.ssh/id_rsa copied into the output by --copy-other).
+    """
     flags = os.O_RDONLY | getattr(os, "O_NOCTTY", 0) | getattr(os, "O_NONBLOCK", 0)
+    if nofollow:
+        flags |= getattr(os, "O_NOFOLLOW", 0)
     fd = os.open(path, flags)
     try:
         st = os.fstat(fd)

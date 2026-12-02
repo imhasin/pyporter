@@ -44,8 +44,10 @@ _BASELINE_WARNING = re.compile(r"^RefactoringTool: Line \d+: ", re.M)
 
 def tool_commands(runner: str, bindir: str):
     return {
+        # default = exact Python 2 division/round() semantics via helpers (full porting)
         "pyporter": lambda src, dst: [sys.executable, "-m", "pyporter", "-o", dst, "--force", "--report", "none", src],
-        "pyporter --safe": lambda src, dst: [sys.executable, "-m", "pyporter", "--safe", "-o", dst, "--force", "--report", "none", src],
+        # narrowed mode: leave unprovable division/round() as review TODOs
+        "pyporter --flag-only": lambda src, dst: [sys.executable, "-m", "pyporter", "--flag-only", "-o", dst, "--force", "--report", "none", src],
         "2to3": lambda src, dst: [runner, "-m", "lib2to3", "-w", "-n", "--no-diffs", dst],
         "futurize": lambda src, dst: [os.path.join(bindir, "futurize"), "--both-stages", "-w", "-n", "--no-diffs", dst],
         "modernize": lambda src, dst: [os.path.join(bindir, "python-modernize"), "-w", "-n", "--no-diffs", dst],
@@ -240,9 +242,10 @@ def main() -> int:
                     expected = fh.read()
                 r = p and runs_like_py2(args.runner, out, expected, wd)
                 table[tool][name] = ("yes" if p else "NO", "yes" if r else "NO")
-        # --safe resolves division/round with exact helpers instead of flagging
-        # them, so it isn't scored on review flags (it would read as "misses")
-        flag_scores = score_flags([t for t in tools if t != "pyporter --safe"], cmds, tmp)
+        # the default resolves division/round with exact helpers instead of
+        # flagging them, so only --flag-only is scored on review flags (the
+        # default would read as "misses")
+        flag_scores = score_flags([t for t in tools if t != "pyporter"], cmds, tmp)
         tput = throughput(tools, cmds, tmp)
 
     names = [os.path.basename(c)[:-3] for c in cases]

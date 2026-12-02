@@ -58,7 +58,7 @@ pyporter targets a clean, Python 3-only result with no runtime dependency:
 | `xrange`, `raw_input`, `unicode`, `unichr`, `basestring`, `long`, `intern`, `apply`, `reduce`, `execfile`, `reload` | renamed / imported (lib2to3) |
 | `file(...)`, `isinstance(x, file)` | `open(...)`, `io.IOBase` |
 | `buffer(x)` | `memoryview(x)` + review note |
-| **classic division** `/`, `/=` | `//` when both operands are provably int; untouched when either is provably float; otherwise TODO, or an exact `_py2_div()` helper with `--division safe` |
+| **classic division** `/`, `/=` | `//` when both operands are provably int; untouched when either is provably float; otherwise an exact `_py2_div()` helper (default), or a TODO with `--division auto` / `--flag-only` |
 | `from __future__ import division` | respected (no division rewrite) |
 | `dict.has_key`, `iteritems/iterkeys/itervalues`, `viewkeys…`, `keys()` returning a list | `in`, `items()`, `list(d.keys())` where a list is needed (lib2to3) |
 | **mutating a dict while looping over `keys()`/`items()`** | `list(...)` copy added only when the loop body mutates that dict |
@@ -81,16 +81,16 @@ pyporter targets a clean, Python 3-only result with no runtime dependency:
 | implicit relative imports | explicit `from . import x` when the sibling module exists (lib2to3) |
 | **mixed tabs and spaces** (TabError in Py3) | expanded with Python 2's tab-stop rule |
 | **imports added after their first use** (a lib2to3 bug with mid-file imports) | hoisted; duplicate imports removed |
-| `round()` | TODO by default; `--round exact` uses a helper with Python 2 semantics |
+| `round()` | `_py2_round()` helper with Python 2 semantics by default; `--round flag` / `--flag-only` leaves a TODO instead |
 
 ### What it flags for review (`# TODO(pyporter): [category]`)
 
 | Category | When |
 |---|---|
-| `division` | `/` whose operand types cannot be proven (default mode) |
+| `division` | `/` whose operand types cannot be proven (`--division auto` / `--flag-only` only; the default rewrites it to `_py2_div()`) |
 | `bytes-str` | bytes mixed with values it cannot prove are bytes, bytes printed or `%`-formatted into text, HTTP response bodies, literals with `\x80-\xff` escapes outside a binary context |
 | `input` | Python 2 `input()` (it evaluated the text; never auto-wrapped in `eval`) |
-| `round` | `round()` (ties-to-even and int result in Py3) unless `--round exact` |
+| `round` | `round()` (ties-to-even and int result in Py3), only with `--round flag` / `--flag-only` |
 | `cmp` / `hash` | `__cmp__` handled; classes defining `__eq__`/`__cmp__` without `__hash__` become unhashable |
 | `iterators` | `map(f, a, b)` with several iterables (Py2 padded with `None`) |
 | `exec` | `exec` inside a function (can no longer create locals) |
@@ -114,8 +114,8 @@ pyporter on Python 3.13):
 
 | tool | valid Python 3 | behaves like Python 2 | total time (s) |
 |---|---|---|---|
-| **pyporter --safe** | **21/21** | **19/19** | 3.1 |
-| **pyporter** (default) | **21/21** | **16/19** (other 3 carry the TODO that names the gap) | 3.3 |
+| **pyporter** (default) | **21/21** | **19/19** | 3.1 |
+| **pyporter --flag-only** | **21/21** | **16/19** (other 3 carry the TODO that names the gap) | 3.3 |
 | futurize | 19/21 | 8/19 | 2.7 |
 | 2to3 | 19/21 | 7/19 | 2.5 |
 | modernize | 19/21 | 5/19 | 2.5 |
@@ -142,7 +142,7 @@ TODO, or, for the baselines, when they print any `RefactoringTool: Line N:` warn
 
 | tool | precision | recall | F1 | false-positive rate | category F1 |
 |---|---|---|---|---|---|
-| **pyporter** | 0.952 | **0.909** | **0.930** | 0.037 | 0.930 |
+| **pyporter --flag-only** | 0.952 | **0.909** | **0.930** | 0.037 | 0.930 |
 | 2to3 | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
 | futurize | 1.000 | 0.045 | 0.087 | 0.000 | n/a |
 | modernize | 1.000 | 0.045 | 0.087 | 0.000 | n/a |
@@ -152,8 +152,8 @@ pyporter's misses are `http-body-split` (bytes from `urlopen().read()` split on 
 `high-bytes-literal-text`. Its one false alarm is `dunder-div`, where `/` between instances of a
 class that defines `__div__` is flagged conservatively. `tests/test_review_flag_corpus.py` runs the
 same corpus with these three as `xfail(strict=True)`, so fixing one forces the label and these
-numbers to be updated. `--safe` isn't scored here: it resolves division and `round()` with exact
-helpers instead of flagging them.
+numbers to be updated. The default mode isn't scored here: it resolves division and `round()` with
+exact helpers instead of flagging them, so this table is for `--flag-only`.
 
 ### Throughput
 
@@ -161,8 +161,8 @@ helpers instead of flagging them.
 
 | tool | seconds | files/s | lines/s |
 |---|---|---|---|
-| pyporter | 13.4 | 15.6 | 273 |
-| pyporter --safe | 13.0 | 16.1 | 282 |
+| pyporter (default) | 13.0 | 16.1 | 282 |
+| pyporter --flag-only | 13.4 | 15.6 | 273 |
 | 2to3 | 0.9 | 240.3 | 4,200 |
 | futurize | 1.3 | 160.4 | 2,803 |
 | modernize | 0.8 | 259.8 | 4,540 |
@@ -174,9 +174,9 @@ minutes. Throughput isn't the bottleneck for a one-off port, but it's the number
 **Read these numbers with care.** The fixtures and the flag corpus were written to exercise the
 caveats in this README, so they measure *coverage of known porting traps*, not performance on
 arbitrary code. The `.expected` outputs were worked out by hand from Python 2.7 semantics (a Python 2
-interpreter was not available in the build environment). Default mode deliberately misses three
+interpreter was not available in the build environment). `--flag-only` deliberately misses three
 behavioural fixtures: it refuses to guess integer division for unknown types and `round()`
-semantics, and flags them instead.
+semantics, and flags them instead. The default mode passes all 19.
 
 ### Scope: what this doesn't cover
 
@@ -232,11 +232,12 @@ and even with `--force` the input file itself is refused as a destination.
 | `-f, --force` | overwrite existing *output* files |
 | `-n, --dry-run` | port and report, write nothing |
 | `--diff` | print a unified diff per file |
-| `--copy-other` | directory mode: also copy non-Python files |
+| `--no-copy-other` | directory mode: port `.py` files only. By default non-Python files are copied too so the output tree is complete (`--copy-other` is accepted for compatibility) |
 | `--exclude GLOB` | skip matching relative paths or file names (repeatable) |
-| `--division {auto,safe}` | `auto` (default): `//` when provably int, keep `/` when provably float, TODO otherwise. `safe`: wrap unprovable divisions in `_py2_div(a, b)` (exact Python 2 behaviour) |
-| `--round {flag,exact}` | `flag` (default): TODO on `round()`. `exact`: `_py2_round()` helper (float result, ties away from zero) |
-| `--safe` | shorthand for `--division safe --round exact` |
+| `--division {auto,safe}` | `safe` (default): `//` when provably int, keep `/` when provably float, wrap unprovable divisions in `_py2_div(a, b)` (exact Python 2 behaviour). `auto`: same, but TODO instead of the helper |
+| `--round {flag,exact}` | `exact` (default): `_py2_round()` helper (float result, ties away from zero). `flag`: TODO on `round()` |
+| `--flag-only` | shorthand for `--division auto --round flag`: idiomatic output, unprovable cases left as TODOs for manual review |
+| `--safe` | `--division safe --round exact`; already the default, kept for compatibility |
 | `--no-bytes-inference` | turn off `b''` promotion and the `chr`/`ord`/`.encode()` rewrites |
 | `--no-todo-comments` | keep TODOs out of the code (still in the report) |
 | `--max-bytes N` | skip inputs larger than N bytes (default 4 MiB) |
@@ -256,7 +257,7 @@ error · `3` `--strict` and TODOs were emitted · `130` interrupted.
 pyporter exploit.py                       # -> exploit.py3.py
 pyporter -o exploit3.py exploit.py        # explicit output
 pyporter -d ported/ legacy_project/       # whole tree
-pyporter --safe app.py                    # exact Py2 division and round() via helpers
+pyporter --flag-only app.py               # TODOs instead of _py2_div()/_py2_round() helpers
 pyporter --diff --dry-run app.py          # preview only
 pyporter --report json --report-file review.json -d out/ src/
 grep -rn "TODO(pyporter)" out/            # walk the review list
@@ -375,7 +376,8 @@ Typical exploit-style code (`"A" * offset + struct.pack("<I", ret) + "\x90" * 16
 
 ### Recommended workflow
 
-1. `pyporter -d out/ src/` (or `--safe` if you prefer exact semantics over idiomatic code).
+1. `pyporter -d out/ src/` (exact Python 2 semantics by default; add `--flag-only` if you'd rather
+   get idiomatic code plus TODOs for the unprovable cases).
 2. Run your tests on Python 3.
 3. Work through the review list: `grep -rn "TODO(pyporter)" out/` or the JSON report.
    Division and bytes/str items come first; they are the ones that change results silently.

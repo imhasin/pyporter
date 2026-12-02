@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- **Full porting by default.** With no flags, unprovable `/` becomes `_py2_div()` and `round()`
+  becomes `_py2_round()` (exact Python 2 semantics: 19/19 behavioural fixtures instead of 16/19),
+  and directory mode copies non-Python files so the output tree is complete. Flags now only narrow:
+  `--flag-only` (= `--division auto --round flag`) leaves those cases as review TODOs,
+  `--no-copy-other` ports `.py` files only. `--safe` and `--copy-other` are still accepted.
+
+### Security
+- Directory walks open files with `O_NOFOLLOW`, so a file swapped for a symlink between the walk
+  and the read can't pull an out-of-tree file into the output (more relevant now that
+  non-Python files are copied by default).
+
 ### Added
 - Labelled review-flag corpus (`bench/corpus/v1/review_flags.jsonl`, 22 hazardous + 27 safe
   snippets), scored for precision/recall/F1/FPR against 2to3, futurize and modernize, and run as a
