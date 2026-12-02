@@ -75,6 +75,7 @@ class BytesInference:
         self.stats = stats
         self.bytes_vars: Set[int] = set()
         self.binfile_vars: Set[int] = set()
+        self.text_reassigned: Set[int] = set()
         self.uses_socket = does_tree_import(None, "socket", tree) or _imports_pwn(tree)
         self.uses_pwn = _imports_pwn(tree)
         self._orig: dict = {}
@@ -183,6 +184,63 @@ class BytesInference:
         b = self.index.resolve(leaf)
         return id(b) if b else None
 
+    def _assign_type_before(self, name_leaf: Base) -> Optional[str]:
+        """Flow approximation: the type the nearest *assignment* preceding ``name_leaf`` in
+        source order gives the name ("text"/"bytes"/None). Aug-assigns do not reset the type."""
+        use_ln = _lineno(name_leaf)
+        if use_ln is None:
+            return None
+        blist = self.index.resolve(self._orig.get(id(name_leaf), name_leaf))
+        best = None
+        best_ln = -1
+        for b in blist:
+            if b[0] != "assign":
+                continue
+            ln = _lineno(b[1])
+            if ln is not None and ln < use_ln and ln > best_ln:
+                best, best_ln = b[1], ln
+        if best is None:
+            return None
+        if self.is_text(best):
+            return "text"
+        if self.is_bytes(best):
+            return "bytes"
+        return None
+
+    def _loop_iter_for(self, name_leaf: Base) -> Optional[Base]:
+        """If ``name_leaf`` is the single loop target of an enclosing ``for`` statement or of a
+        comprehension that contains this expression, return the iterable; else None. Iterating
+        bytes yields ints in Python 3, so ``ord(x)`` over bytes must drop the ``ord``.
+
+        In a comprehension the ``comp_for`` is a *sibling* of the element expression (both live
+        under the same container node), not an ancestor, so each ancestor's children are scanned.
+        """
+        target = name_leaf.value
+
+        def _matches(for_node: Base) -> Optional[Base]:
+            ch = for_node.children
+            if (len(ch) >= 4 and ch[0].type == token.NAME and ch[0].value == "for"
+                    and ch[1].type == token.NAME and ch[1].value == target
+                    and ch[2].type == token.NAME and ch[2].value == "in"):
+                return ch[3]
+            return None
+
+        node = name_leaf.parent
+        depth = 0
+        while node is not None and depth < 200:
+            depth += 1
+            if node.type == syms.for_stmt:
+                it = _matches(node)
+                if it is not None:
+                    return it
+            for c in node.children:
+                if c.type == syms.comp_for:
+                    it = _matches(c)
+                    if it is not None:
+                        return it
+            node = node.parent
+        return None
+
     def is_bytes(self, node: Base, depth: int = 0) -> bool:
         if depth > 30:
             return False
@@ -214,6 +272,8 @@ class BytesInference:
         if is_call_trailer(last):
             name = dotted_name(node, len(ch) - 1)
             if name is not None and name in BYTES_FUNCS:
+                return True
+            if name == "subprocess.check_output" and not _call_text_mode(last):
                 return True
             if len(ch) >= 3 and is_attr_trailer(ch[-2]):
                 meth = ch[-2].children[1].value
@@ -287,6 +347,10 @@ class BytesInference:
     def propagate(self) -> None:
         self.demand()
         concats = [n for n in walk(self.tree) if n.type == syms.arith_expr and {c.value for c in n.children[1::2]} == {"+"}]
+        # `buf += name` / `buf += name[i]` where buf is bytes: the appended name was binary data.
+        augs = [n for n in walk(self.tree)
+                if n.type == syms.expr_stmt and len(n.children) == 3
+                and getattr(n.children[1], "value", None) == "+=" and n.children[0].type == token.NAME]
         for _ in range(50):
             changed = False
             for n in concats:
@@ -295,6 +359,11 @@ class BytesInference:
                     for c in operands:
                         if c.type == token.NAME and self._demand_name(c):
                             changed = True
+            for n in augs:
+                if self.var_key(n.children[0]) in self.bytes_vars:
+                    val = n.children[2]
+                    if val.type == token.NAME and self._demand_name(val):
+                        changed = True
             for scope_map in self.index.bindings.values():
                 for blist in scope_map.values():
                     key = id(blist)
@@ -320,6 +389,15 @@ class BytesInference:
                             changed = True
             if not changed:
                 break
+        # A bytes variable that is also *assigned* a provably-text value somewhere is reused
+        # for both: at a given use site the current type depends on the nearest assignment, so
+        # avoid claiming "is bytes" where it may already hold text.
+        for scope_map in self.index.bindings.values():
+            for blist in scope_map.values():
+                key = id(blist)
+                if key in self.bytes_vars and key not in self.text_reassigned:
+                    if any(b[0] == "assign" and self.is_text(b[1]) for b in blist):
+                        self.text_reassigned.add(key)
 
     # -- rewriting ------------------------------------------------------------------
     def promote(self, leaf: Base) -> bool:
@@ -351,8 +429,9 @@ class BytesInference:
             return all(self.plain_literal(c) or self.literal_is_binary(c) for c in node.children)
         if node.type == syms.atom and len(node.children) == 3 and node.children[0].type == token.LPAR:
             return self.can_promote(node.children[1])
-        if node.type == syms.term and node.children[1].type == token.STAR:
-            return self.can_promote(node.children[0]) or self.is_bytes(node.children[0])
+        if node.type == syms.term and all(getattr(c, "value", None) == "*" for c in node.children[1::2]):
+            # `"lit" * n` or `n * "lit"` (any operand may be the string, the rest are counts).
+            return any(self.can_promote(c) for c in node.children[0::2])
         if node.type == syms.arith_expr and {c.value for c in node.children[1::2]} == {"+"}:
             return all(self.is_bytes(c) or self.can_promote(c) for c in node.children[0::2])
         return _is_chr_call(node)
@@ -366,8 +445,12 @@ class BytesInference:
             return any(done)
         if node.type == syms.atom and len(node.children) == 3 and node.children[0].type == token.LPAR:
             return self.promote_operand(node.children[1])
-        if node.type == syms.term and node.children[1].type == token.STAR:
-            return self.promote_operand(node.children[0])
+        if node.type == syms.term and all(getattr(c, "value", None) == "*" for c in node.children[1::2]):
+            done = False
+            for c in node.children[0::2]:
+                if self.can_promote(c):
+                    done = self.promote_operand(c) or done
+            return done
         if node.type == syms.arith_expr and {c.value for c in node.children[1::2]} == {"+"}:
             operands = node.children[0::2]
             if not all(self.is_bytes(c) or self.can_promote(c) for c in operands):
@@ -445,6 +528,8 @@ class BytesInference:
                 if value.type in (token.STRING, syms.term, syms.atom, syms.arith_expr) or _is_chr_call(value):
                     self.promote_operand(value)
         elif getattr(ch[1], "value", None) in ("+=",) and ch[0].type == token.NAME and self.var_key(ch[0]) in self.bytes_vars:
+            if self.var_key(ch[0]) in self.text_reassigned and self._assign_type_before(ch[0]) == "text":
+                return  # at this point in the flow the name holds text (str += str is fine)
             value = ch[2]
             if not self.promote_operand(value) and not self.is_bytes(value):
                 if value.type != syms.arith_expr:
@@ -467,17 +552,46 @@ class BytesInference:
                 continue
             args = call_args(ch[i])
             name = dotted_name(n, i)
-            # ord(data[i]) -> data[i]
+            # ord(data[i]) -> data[i]; ord(x) for x in <bytes> -> x (byte iteration yields int)
             if name == "ord" and i == 1 and len(args) == 1 and len(ch) == 2:
                 arg = args[0]
+                drop = False
                 if arg.type == syms.power and arg.children[-1].type == syms.trailer and arg.children[-1].children[0].type == token.LSQB and not _is_slice(arg.children[-1]):
                     sub = self.view(arg, len(arg.children) - 1)
-                    if sub is not None and self.is_bytes(sub):
-                        new = arg.clone()
-                        new.prefix = n.prefix
-                        n.replace(new)
-                        self.stats["bytes-ord"] = self.stats.get("bytes-ord", 0) + 1
+                    drop = sub is not None and self.is_bytes(sub)
+                elif arg.type == token.NAME:
+                    it = self._loop_iter_for(arg)
+                    drop = it is not None and self.is_bytes(it)
+                if drop:
+                    new = arg.clone()
+                    new.prefix = n.prefix
+                    n.replace(new)
+                    self.stats["bytes-ord"] = self.stats.get("bytes-ord", 0) + 1
+                    return
+            # bytearray(<str>) / bytes(<str>) need an encoding in Python 3
+            if name in ("bytearray", "bytes") and i == 1 and len(ch) == 2 and len(args) == 1:
+                arg = args[0]
+                if arg.type != syms.argument:
+                    if self.promote_operand(arg):  # str literal -> b"..."
                         return
+                    if self.is_text(arg):
+                        self.encode_in_place(arg)
+                        return
+                # int / iterable-of-int / unprovable: leave it (bytes/bytearray of those is valid)
+                continue
+            # str(<bytes>) -> <bytes>.decode(): Python 2 str(bytes) was identity; Python 3 gives "b'...'"
+            if name == "str" and i == 1 and len(ch) == 2 and len(args) == 1:
+                arg = args[0]
+                if arg.type != syms.argument and self.is_bytes(arg):
+                    text = code_text(arg)
+                    if arg.type == token.NAME or (arg.type == syms.power and not any(c.type == token.DOUBLESTAR for c in arg.children)):
+                        new = parse_expr(f"{text}.decode('latin-1')")
+                    else:
+                        new = parse_expr(f"({text}).decode('latin-1')")
+                    new.prefix = n.prefix
+                    n.replace(new)
+                    self.stats["bytes-str-decode"] = self.stats.get("bytes-str-decode", 0) + 1
+                    return
             if name in NEEDS_BYTES_FUNCS and args:
                 first = args[1] if name == "struct.unpack" and len(args) > 1 else args[0]
                 if name == "struct.unpack" and len(args) < 2:
@@ -541,6 +655,23 @@ def _leaves_of(nodes):
         for x in walk(n):
             if not x.children:
                 yield x
+
+
+def _lineno(node: Base) -> Optional[int]:
+    try:
+        ln = node.get_lineno()
+    except Exception:
+        return None
+    return ln or None
+
+
+def _call_text_mode(call_trailer: Base) -> bool:
+    """True if a call passes text/encoding keywords (so its result is str, not bytes)."""
+    for a in call_args(call_trailer):
+        if a.type == syms.argument and a.children and a.children[0].type == token.NAME \
+                and a.children[0].value in ("text", "universal_newlines", "encoding", "errors"):
+            return True
+    return False
 
 
 def _imports_pwn(tree: Base) -> bool:

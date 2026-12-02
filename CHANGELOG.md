@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- **`ord(x)` iterating bytes** (`ord(c) for c in data` / `for c in data: ord(c)` where `data` is
+  bytes): iterating bytes yields `int` in Python 3, so the `ord` is now dropped (it raised
+  `TypeError` before). Only fires when the iterable is provably bytes. The two misdirected
+  "`x` is bytes; appending ... raises TypeError" TODOs that followed a `x = ''.join(...)`
+  reassignment (where the name becomes text) are suppressed via a nearest-assignment flow check.
+- **`bytearray(s)` / `bytes(s)` on text**: a provable `str` argument is now encoded
+  (`bytearray(cmd.encode())`) or promoted (`bytearray(b"...")`); `bytearray(int)`,
+  `bytearray([...])` and generator forms are left untouched. Prevents the Python 3
+  `TypeError: string argument without an encoding`.
+- **`str(b)` on bytes** → `b.decode('latin-1')` (Python 2 `str(bytes)` was identity; Python 3
+  gives `"b'...'"`). Only when the argument is provably bytes — fixes reverse shells that did
+  `subprocess.Popen(str(recv_data), ...)` and ran the literal `bytearray(b'...')`.
+- **Chained codec methods** such as `x.encode('hex').decode('hex')` now convert *both* halves
+  (the codec pass runs to a fixpoint); previously the trailing `.decode('hex')` was left and
+  raised `AttributeError` in Python 3.
+- **`from string import uppercase, lowercase, letters`** → `ascii_uppercase as uppercase, ...`
+  (names removed in Python 3). The `import string; string.uppercase` form was already handled;
+  this adds the `from`-import form, keeping bare uses working via an alias.
+- **`N * "\x00"` padding** (`pad = (size - n) * "\x00"; buf += pad` into a bytes buffer): the
+  string literal is promoted to `b"\x00"` even when written as `count * "lit"` (not only
+  `"lit" * count`), and bytes-ness is now back-propagated through `buf += name`.
+- **`subprocess.check_output(...)`** is modelled as returning `bytes` (unless `text=`/
+  `universal_newlines=`/`encoding=` is passed), so comparing or printing its result as text is
+  flagged/encoded.
+
 ## [2.0.0] - 2026-12-02
 
 **Major release.** The CLI's default output changed: with no flags, unprovable `/` and
