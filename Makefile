@@ -1,6 +1,6 @@
 # pyporter dev targets. `make benchmark` reproduces the README numbers.
 PYTHON ?= python3
-RUNNER ?= .venv311/bin/python
+RUNNER ?= $(CURDIR)/.venv311/bin/python
 COV_MIN ?= 84
 
 .PHONY: install test test-adversarial coverage golden runner benchmark
