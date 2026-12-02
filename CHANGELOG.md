@@ -6,17 +6,29 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
+**Major release.** The CLI's default output changed: with no flags, unprovable `/` and
+`round()` are now rewritten to `_py2_div()` / `_py2_round()` helpers instead of being left as
+review TODOs, and directory mode copies non-Python files. Two things that worked one way in
+1.0.0 now work another:
+
+- The ported code itself differs for the same input and the same command line.
+- `--strict` (exit non-zero when anything needs review) no longer fails on those division and
+  `round()` cases by default, so a CI gate built on 1.0.0 can start passing. Use `--flag-only`
+  for the 1.0.0 behaviour.
+
+The Python API (`PortOptions`) keeps its 1.0.0 defaults, and `--safe` / `--copy-other` are still
+accepted.
+
 ### Changed
 - **Full porting by default.** With no flags, unprovable `/` becomes `_py2_div()` and `round()`
   becomes `_py2_round()` (exact Python 2 semantics: 19/19 behavioural fixtures instead of 16/19),
   and directory mode copies non-Python files so the output tree is complete. Flags now only narrow:
   `--flag-only` (= `--division auto --round flag`) leaves those cases as review TODOs,
   `--no-copy-other` ports `.py` files only. `--safe` and `--copy-other` are still accepted.
-
-### Security
-- Directory walks open files with `O_NOFOLLOW`, so a file swapped for a symlink between the walk
-  and the read can't pull an out-of-tree file into the output (more relevant now that
-  non-Python files are copied by default).
+- README trimmed to install, how it works, why it exists and a docs link; the manual, pipeline,
+  scope, benchmark and development notes move to a MkDocs site in `docs/`.
 
 ### Added
 - Labelled review-flag corpus (`bench/corpus/v1/review_flags.jsonl`, 22 hazardous + 27 safe
@@ -30,6 +42,12 @@ All notable changes to this project are documented here. The format follows
 - `--timeout` could be swallowed when the alarm fired inside a pass's defensive
   `except Exception`, so the file kept porting past the limit. `PortTimeout` now derives from
   `BaseException`.
+
+### Security
+- Directory walks open files with `O_NOFOLLOW`, so a file swapped for a symlink between the walk
+  and the read can't pull an out-of-tree file into the output (more relevant now that
+  non-Python files are copied by default).
+- Workflows: the new docs workflow runs with `contents: read`; Pages write only on its deploy job.
 
 ## [1.0.0] - 2026-12-02
 
@@ -64,3 +82,7 @@ All notable changes to this project are documented here. The format follows
 - Test suite: 19 behavioural before/after fixtures (Python 2 output vs ported Python 3
   output), golden files, transform unit tests, CLI path-safety tests, hostile-input tests.
 - `bench/run_benchmark.py` comparing pyporter, 2to3, futurize and python-modernize.
+
+[Unreleased]: https://github.com/imhasin/pyporter/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/imhasin/pyporter/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/imhasin/pyporter/releases/tag/v1.0.0
