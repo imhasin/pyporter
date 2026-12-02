@@ -1,0 +1,49 @@
+{"expect": ["division"], "id": "div-unknown-operands", "note": "operand types unknown; Py2 floors ints", "source": "def ratio(a, b):\n    return a / b\nprint ratio(7, 2)\n"}
+{"expect": ["division"], "id": "div-augassign-unknown", "note": "augmented division, unknown types", "source": "def scale(x, n):\n    x /= n\n    return x\nprint scale(9, 2)\n"}
+{"expect": ["division"], "id": "div-sum-over-len", "note": "sum() type unknown", "source": "def avg(xs):\n    return sum(xs) / len(xs)\nprint avg([1, 2])\n"}
+{"expect": ["input"], "id": "input-eval", "note": "Py2 input() evaluates", "source": "n = input('n: ')\nprint n\n"}
+{"expect": ["round"], "id": "round-half", "note": "Py3 banker's rounding + int result", "source": "print round(2.5)\n"}
+{"expect": ["iterators"], "id": "map-multi-iter", "note": "Py2 pads with None", "source": "print map(None, [1, 2], [3])\n"}
+{"expect": ["exec"], "id": "exec-in-function", "note": "exec can't create locals in Py3", "source": "def f():\n    exec 'y = 1'\n    return y\nprint f()\n"}
+{"expect": ["ordering"], "id": "compare-with-none", "note": "TypeError in Py3", "source": "x = 3\nif x > None:\n    print 'gt'\n"}
+{"expect": ["removed"], "id": "exception-message", "note": "BaseException.message removed", "source": "try:\n    raise ValueError('x')\nexcept ValueError, e:\n    print e.message\n"}
+{"expect": ["removed"], "id": "getslice", "note": "__getslice__ never called in Py3", "source": "class S(object):\n    def __getslice__(self, i, j):\n        return i, j\nprint S()[1:2]\n"}
+{"expect": ["pickle"], "id": "pickle-load-py2-data", "note": "Py2 pickles need encoding='latin1'", "source": "import pickle\nd = pickle.load(open('data.pkl', 'rb'))\nprint d\n"}
+{"expect": ["stdlib"], "id": "dictmixin", "note": "no direct Py3 equivalent", "source": "from UserDict import DictMixin\nclass D(DictMixin):\n    pass\n"}
+{"expect": ["hash"], "id": "eq-without-hash", "note": "unhashable in Py3", "source": "class P(object):\n    def __eq__(self, o):\n        return True\nprint len(set([P()]))\n"}
+{"expect": ["bytes-str"], "id": "socket-bytes-concat", "note": "recv() returns bytes", "source": "import socket\ns = socket.socket()\ns.connect(('127.0.0.1', 9))\nd = s.recv(10)\nprint 'got: ' + d\n"}
+{"expect": ["bytes-str"], "id": "http-body-split", "note": "response body is bytes", "source": "import urllib2\nbody = urllib2.urlopen('http://x/').read()\nfor line in body.split('\\n'):\n    print line\n"}
+{"expect": ["removed"], "id": "popen2-module", "note": "module removed", "source": "import popen2\no, i = popen2.popen2('id')\n"}
+{"expect": ["removed"], "id": "coerce-builtin", "note": "builtin removed", "source": "print coerce(1, 2.0)\n"}
+{"expect": ["removed"], "id": "os-path-walk", "note": "removed in Py3", "source": "import os\nos.path.walk('.', lambda a, d, n: None, None)\n"}
+{"expect": ["bytes-str"], "id": "high-bytes-literal-text", "note": "\\x80-\\xff escapes outside a binary context", "source": "magic = '\\xff\\xfeA'\nprint len(magic)\n"}
+{"expect": ["bytes-str"], "id": "bytes-percent-format", "note": "bytes %-formatted into text", "source": "import struct\np = struct.pack('<I', 1)\nprint 'packet=%s' % p\n"}
+{"expect": ["division"], "id": "div-attr-operands", "note": "attribute operands, unknown types", "source": "class C(object):\n    pass\nc = C()\nc.a = 7\nc.b = 2\nprint c.a / c.b\n"}
+{"expect": ["division"], "id": "div-func-return", "note": "call results, not inferred", "source": "def width():\n    return 640\ndef cols():\n    return 3\nprint width() / cols()\n"}
+{"expect": [], "id": "div-int-literals", "note": "provably int -> //", "source": "print 7 / 2\n"}
+{"expect": [], "id": "div-float-literal", "note": "provably float, unchanged", "source": "print 7.0 / 2\n"}
+{"expect": [], "id": "div-future-import", "note": "already true division", "source": "from __future__ import division\ndef f(a, b):\n    return a / b\nprint f(7, 2)\n"}
+{"expect": [], "id": "div-len-len", "note": "len() is int", "source": "def f(a, b):\n    return len(a) / len(b)\nprint f('abcd', 'ab')\n"}
+{"expect": [], "id": "div-int-calls", "note": "int() is int", "source": "x = '7'\nprint int(x) / 2\n"}
+{"expect": [], "id": "div-float-call", "note": "float() is float", "source": "x = '7'\nprint float(x) / 2\n"}
+{"expect": [], "id": "print-statement", "note": "pure syntax", "source": "print 'hello', 'world'\nprint\n"}
+{"expect": [], "id": "except-comma", "note": "pure syntax (1/0 is int)", "source": "try:\n    1 / 0\nexcept ZeroDivisionError, e:\n    print 'div'\n"}
+{"expect": [], "id": "iteritems-loop", "note": "lib2to3", "source": "d = {'a': 1}\nfor k, v in d.iteritems():\n    print k, v\n"}
+{"expect": [], "id": "has-key", "note": "lib2to3", "source": "d = {'a': 1}\nprint d.has_key('a')\n"}
+{"expect": [], "id": "xrange-loop", "note": "lib2to3", "source": "for i in xrange(3):\n    print i\n"}
+{"expect": [], "id": "string-join", "note": "string module function", "source": "import string\nprint string.join(['a', 'b'], '-')\n"}
+{"expect": [], "id": "md5-module", "note": "mapped to hashlib", "source": "import md5\nprint md5.new('x').hexdigest()\n"}
+{"expect": [], "id": "sort-cmp", "note": "cmp_to_key", "source": "xs = [3, 1, 2]\nxs.sort(cmp=lambda a, b: cmp(b, a))\nprint xs\n"}
+{"expect": [], "id": "nonzero", "note": "__bool__", "source": "class Z(object):\n    def __nonzero__(self):\n        return False\nprint bool(Z())\n"}
+{"expect": [], "id": "long-octal", "note": "literals", "source": "print 10L + 0777\n"}
+{"expect": [], "id": "raw-input", "note": "input() is the safe rename", "source": "name = raw_input('name: ')\nprint name\n"}
+{"expect": [], "id": "mixed-tabs", "note": "expanded with Py2 tab stops", "source": "if True:\n\tx = 1\n        print x\n"}
+{"expect": [], "id": "windows-path-escape", "note": "backslashes doubled", "source": "p = 'C:\\New\\dir'\nprint p\n"}
+{"expect": [], "id": "sets-module", "note": "builtin set", "source": "import sets\ns = sets.Set([1, 2])\nprint len(s)\n"}
+{"expect": [], "id": "dict-mutate-keys-loop", "note": "list() copy added", "source": "d = {'a': 1, 'b': 2}\nfor k in d.keys():\n    if k == 'a':\n        del d[k]\nprint d\n"}
+{"expect": [], "id": "shellcode-bytes", "note": "binary context -> b'' literals", "source": "import struct\nbuf = 'A' * 100 + struct.pack('<I', 0xdeadbeef) + '\\x90' * 16\nprint len(buf)\n"}
+{"expect": [], "id": "sys-maxint", "note": "sys.maxsize", "source": "import sys\nprint sys.maxint > 0\n"}
+{"expect": [], "id": "unicode-literal", "note": "u'' dropped", "source": "s = u'caf\\xe9'\nprint len(s)\n"}
+{"expect": [], "id": "encode-hex", "note": "binascii", "source": "print 'AB'.encode('hex')\n"}
+{"expect": [], "id": "dunder-div", "note": "renamed to __truediv__", "source": "class V(object):\n    def __div__(self, o):\n        return 1\nprint V() / V()\n"}
+{"expect": [], "id": "cmp-builtin", "note": "inlined", "source": "print cmp(1, 2)\n"}

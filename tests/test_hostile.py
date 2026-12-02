@@ -8,6 +8,8 @@ import pytest
 from pyporter.cli import main
 from pyporter.engine import PortOptions, port_bytes, port_source
 
+pytestmark = pytest.mark.adversarial
+
 
 def test_input_code_is_never_executed(tmp_path):
     marker = tmp_path / "PWNED"

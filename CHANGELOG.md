@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Labelled review-flag corpus (`bench/corpus/v1/review_flags.jsonl`, 22 hazardous + 27 safe
+  snippets), scored for precision/recall/F1/FPR against 2to3, futurize and modernize, and run as a
+  table-driven test.
+- Throughput benchmark (files/s, lines/s, MB/s) in directory mode for every tool.
+- Adversarial filesystem suite: symlink loops and escapes, hostile filenames, FIFOs, output-in-input.
+- `make benchmark` / `make coverage`; CI on Python 3.9-3.13 with a coverage gate.
+
+### Fixed
+- `--timeout` could be swallowed when the alarm fired inside a pass's defensive
+  `except Exception`, so the file kept porting past the limit. `PortTimeout` now derives from
+  `BaseException`.
+
 ## [1.0.0] - 2026-12-02
 
 ### Added

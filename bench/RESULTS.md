@@ -6,9 +6,9 @@ Runner: `Python 3.11.18`; 19 behavioural fixtures + 2 realistic scripts (syntax 
 |---|---|---|---|
 | pyporter | 21/21 | 16/19 | 3.3 |
 | pyporter --safe | 21/21 | 19/19 | 3.1 |
-| 2to3 | 19/21 | 7/19 | 2.7 |
-| futurize | 19/21 | 8/19 | 3.4 |
-| modernize | 19/21 | 5/19 | 2.6 |
+| 2to3 | 19/21 | 7/19 | 2.5 |
+| futurize | 19/21 | 8/19 | 2.7 |
+| modernize | 19/21 | 5/19 | 2.5 |
 
 ## Per fixture (parses / behaves like Python 2)
 
@@ -35,3 +35,27 @@ Runner: `Python 3.11.18`; 19 behavioural fixtures + 2 realistic scripts (syntax 
 | 19_unicode_literals | yes / yes | yes / yes | yes / yes | yes / yes | yes / yes |
 | bof_exploit | yes / n/a | yes / n/a | yes / n/a | yes / n/a | yes / n/a |
 | web_exploit | yes / n/a | yes / n/a | yes / n/a | yes / n/a | yes / n/a |
+
+## Review flags (22 hazardous + 27 safe labelled snippets, `bench/corpus/v1/review_flags.jsonl`)
+
+Snippet level: did the tool tell you to look at a snippet that needs review, and stay quiet on one that doesn't?
+Baselines count any `RefactoringTool: Line N:` warning as a flag.
+
+| tool | precision | recall | F1 | false-positive rate | category F1 |
+|---|---|---|---|---|---|
+| pyporter | 0.952 | 0.909 | 0.930 | 0.037 | 0.930 |
+| 2to3 | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
+| futurize | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
+| modernize | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
+
+pyporter misses: http-body-split, high-bytes-literal-text; false alarms: dunder-div
+
+## Throughput (210 files, 3670 lines, one directory-mode run per tool)
+
+| tool | seconds | files/s | lines/s | MB/s |
+|---|---|---|---|---|
+| pyporter | 13.4 | 15.6 | 273 | 0.007 |
+| pyporter --safe | 13.0 | 16.1 | 282 | 0.007 |
+| 2to3 | 0.9 | 240.3 | 4200 | 0.105 |
+| futurize | 1.3 | 160.4 | 2803 | 0.070 |
+| modernize | 0.8 | 259.8 | 4540 | 0.114 |
