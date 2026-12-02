@@ -76,7 +76,7 @@ def test_directory_mode_mirrors_tree_and_skips_symlinks(tmp_path):
     os.symlink(outside, root / "link.py")
     os.symlink(tmp_path, root / "dirlink")
     out = tmp_path / "ported"
-    assert run("-d", out, root) == 0
+    assert run("-d", out, "--no-copy-other", root) == 0
     assert (out / "pkg" / "mod.py").read_text() == "print('hi')\nx = 7 // 2\n"
     assert not (out / "link.py").exists() and not (out / "dirlink").exists()
     assert not (out / "data.txt").exists()
@@ -137,7 +137,7 @@ def test_stdout_and_stdin(tmp_path, capsys, monkeypatch):
 def test_strict_exit_code_and_json_report(tmp_path):
     src = write(tmp_path / "a.py", "def f(a, b):\n    return a / b\n")
     report = tmp_path / "r.json"
-    assert main([str(src), "--strict", "--report", "json", "--report-file", str(report)]) == 3
+    assert main([str(src), "--flag-only", "--strict", "--report", "json", "--report-file", str(report)]) == 3
     data = json.loads(report.read_text())
     assert data["summary"]["todos"] == 1
     assert data["files"][0]["todos"][0]["category"] == "division"
@@ -174,3 +174,78 @@ def test_report_file_cannot_clobber_input(tmp_path):
     with pytest.raises(SystemExit):
         main([str(src), "--report-file", str(src)])
     assert src.read_text() == PY2
+
+
+# --- full-capability defaults ---------------------------------------------------------------
+UNPROVABLE = "def f(a, b):\n    return a / b\nx = round(2.5)\n"
+
+
+def test_default_uses_exact_py2_semantics_without_flags(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    report = tmp_path / "r.json"
+    assert main([str(src), "--strict", "--report", "json", "--report-file", str(report)]) == 0
+    out = (tmp_path / "a.py3.py").read_text()
+    assert "_py2_div(a, b)" in out and "_py2_round(2.5)" in out
+    assert json.loads(report.read_text())["summary"]["todos"] == 0
+
+
+def test_safe_flag_is_a_compatible_noop(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    assert run(src, "--stdout", "--safe") == 0
+
+
+def test_flag_only_narrows_to_todos(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    report = tmp_path / "r.json"
+    assert main([str(src), "--flag-only", "--report", "json", "--report-file", str(report)]) == 0
+    out = (tmp_path / "a.py3.py").read_text()
+    assert "_py2_div" not in out and "_py2_round" not in out
+    cats = {t["category"] for t in json.loads(report.read_text())["files"][0]["todos"]}
+    assert {"division", "round"} <= cats
+
+
+def test_individual_flags_narrow_one_pass_each(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    assert run(src, "--division", "auto") == 0
+    out = (tmp_path / "a.py3.py").read_text()
+    assert "_py2_div" not in out and "_py2_round(2.5)" in out
+    assert run(src, "--round", "flag", "--force") == 0
+    out = (tmp_path / "a.py3.py").read_text()
+    assert "_py2_div(a, b)" in out and "_py2_round" not in out
+
+
+def test_explicit_flag_beats_flag_only(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    assert run(src, "--flag-only", "--division", "safe") == 0
+    out = (tmp_path / "a.py3.py").read_text()
+    assert "_py2_div(a, b)" in out and "_py2_round" not in out
+
+
+def test_safe_and_flag_only_conflict(tmp_path):
+    src = write(tmp_path / "a.py", UNPROVABLE)
+    with pytest.raises(SystemExit):
+        main([str(src), "--safe", "--flag-only"])
+
+
+def test_directory_mode_copies_other_files_by_default(tmp_path):
+    root = tmp_path / "proj"
+    write(root / "m.py", PY2)
+    write(root / "payloads" / "shell.bin", "\x90\x90")
+    write(root / ".git" / "config", "[core]\n")
+    assert run("-d", tmp_path / "out", root) == 0
+    assert (tmp_path / "out" / "payloads" / "shell.bin").read_text() == "\x90\x90"
+    assert not (tmp_path / "out" / ".git").exists()
+    assert run("-d", tmp_path / "out2", "--no-copy-other", root) == 0
+    assert not (tmp_path / "out2" / "payloads").exists()
+
+
+def test_directory_read_refuses_symlink_swapped_in_after_walk(tmp_path):
+    from pyporter.fsutil import UnsafePathError, read_regular_file
+
+    secret = write(tmp_path / "secret.txt", "hunter2\n")
+    link = tmp_path / "proj" / "notes.txt"
+    link.parent.mkdir()
+    os.symlink(secret, link)
+    with pytest.raises((OSError, UnsafePathError)):
+        read_regular_file(str(link), 1024, nofollow=True)
+    assert read_regular_file(str(link), 1024) == b"hunter2\n"  # explicit single-file inputs still resolve

@@ -4,15 +4,15 @@ Runner: `Python 3.11.18`; 19 behavioural fixtures + 2 realistic scripts (syntax 
 
 | tool | valid Python 3 | behaves like Python 2 | total time (s) |
 |---|---|---|---|
-| pyporter | 21/21 | 16/19 | 3.3 |
-| pyporter --safe | 21/21 | 19/19 | 3.1 |
+| pyporter --flag-only | 21/21 | 16/19 | 3.3 |
+| pyporter | 21/21 | 19/19 | 3.1 |
 | 2to3 | 19/21 | 7/19 | 2.5 |
 | futurize | 19/21 | 8/19 | 2.7 |
 | modernize | 19/21 | 5/19 | 2.5 |
 
 ## Per fixture (parses / behaves like Python 2)
 
-| fixture | pyporter | pyporter --safe | 2to3 | futurize | modernize |
+| fixture | pyporter --flag-only | pyporter | 2to3 | futurize | modernize |
 |---|---|---|---|---|---|
 | 01_print | yes / yes | yes / yes | yes / yes | yes / yes | yes / yes |
 | 02_division | yes / NO | yes / yes | yes / NO | yes / NO | yes / NO |
@@ -43,19 +43,19 @@ Baselines count any `RefactoringTool: Line N:` warning as a flag.
 
 | tool | precision | recall | F1 | false-positive rate | category F1 |
 |---|---|---|---|---|---|
-| pyporter | 0.952 | 0.909 | 0.930 | 0.037 | 0.930 |
+| pyporter --flag-only | 0.952 | 0.909 | 0.930 | 0.037 | 0.930 |
 | 2to3 | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
 | futurize | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
 | modernize | 1.000 | 0.045 | 0.087 | 0.000 | n/a (no categories) |
 
-pyporter misses: http-body-split, high-bytes-literal-text; false alarms: dunder-div
+pyporter --flag-only misses: http-body-split, high-bytes-literal-text; false alarms: dunder-div
 
 ## Throughput (210 files, 3670 lines, one directory-mode run per tool)
 
 | tool | seconds | files/s | lines/s | MB/s |
 |---|---|---|---|---|
-| pyporter | 13.4 | 15.6 | 273 | 0.007 |
-| pyporter --safe | 13.0 | 16.1 | 282 | 0.007 |
+| pyporter --flag-only | 13.4 | 15.6 | 273 | 0.007 |
+| pyporter | 13.0 | 16.1 | 282 | 0.007 |
 | 2to3 | 0.9 | 240.3 | 4200 | 0.105 |
 | futurize | 1.3 | 160.4 | 2803 | 0.070 |
 | modernize | 0.8 | 259.8 | 4540 | 0.114 |

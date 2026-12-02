@@ -79,7 +79,8 @@ examples:
   pyporter exploit.py                     # writes exploit.py3.py
   pyporter -o out.py legacy.py            # explicit output file
   pyporter -d ported/ src/                # mirror src/ into ported/
-  pyporter --division safe --diff app.py  # exact Py2 division semantics, show a diff
+  pyporter --diff app.py                  # show a diff (exact Py2 division/round() semantics by default)
+  pyporter --flag-only app.py             # leave unprovable division/round() as TODOs instead of helpers
   pyporter --report json --dry-run src/   # machine-readable review list, write nothing
 """
 
@@ -100,15 +101,22 @@ def build_parser() -> argparse.ArgumentParser:
     out.add_argument("-f", "--force", action="store_true", help="overwrite existing output files (inputs are never overwritten)")
     out.add_argument("-n", "--dry-run", action="store_true", help="port and report, but write nothing")
     out.add_argument("--diff", action="store_true", help="print a unified diff of each change")
-    out.add_argument("--copy-other", action="store_true", help="when porting a directory, also copy non-Python files")
+    out.add_argument("--copy-other", action=argparse.BooleanOptionalAction, default=True,
+                     help="when porting a directory, also copy non-Python files so the output tree is complete "
+                          "(default: on; --no-copy-other ports .py files only)")
     out.add_argument("--exclude", action="append", default=[], metavar="GLOB", help="skip files whose relative path matches GLOB (repeatable)")
     port = p.add_argument_group("porting")
-    port.add_argument("--division", choices=("auto", "safe"), default="auto",
-                      help="auto: // when both operands are provably int, TODO when unknown; "
-                           "safe: wrap unprovable divisions in a _py2_div() helper (exact Python 2 semantics)")
-    port.add_argument("--round", choices=("flag", "exact"), default="flag",
-                      help="flag: TODO on round() calls; exact: rewrite to a _py2_round() helper (float result, ties away from zero)")
-    port.add_argument("--safe", action="store_true", help="shorthand for --division safe --round exact (Python 2 semantics via helpers)")
+    port.add_argument("--division", choices=("auto", "safe"), default=None,
+                      help="safe (default): // when both operands are provably int, wrap unprovable divisions in a "
+                           "_py2_div() helper (exact Python 2 semantics); auto: // when provably int, TODO when unknown")
+    port.add_argument("--round", choices=("flag", "exact"), default=None,
+                      help="exact (default): rewrite round() to a _py2_round() helper (float result, ties away from zero); "
+                           "flag: leave round() and add a TODO")
+    port.add_argument("--safe", action="store_true",
+                      help="--division safe --round exact; this is already the default, kept for compatibility")
+    port.add_argument("--flag-only", action="store_true",
+                      help="shorthand for --division auto --round flag: leave unprovable division and round() as "
+                           "TODOs for manual review instead of rewriting them to helpers")
     port.add_argument("--no-bytes-inference", action="store_true", help="do not promote literals to bytes / rewrite chr/ord around binary data")
     port.add_argument("--no-todo-comments", action="store_true", help="do not write TODO comments into the output (still listed in the report)")
     port.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT, metavar="SECONDS",
@@ -147,12 +155,25 @@ def _matches(rel: str, patterns: List[str]) -> bool:
     return any(fnmatch.fnmatch(rel, pat) or fnmatch.fnmatch(os.path.basename(rel), pat) for pat in patterns)
 
 
+def resolve_division(args: argparse.Namespace) -> str:
+    """Full Python 2 semantics unless the user narrows it with --division auto / --flag-only."""
+    if args.division:
+        return args.division
+    return "auto" if args.flag_only else "safe"
+
+
+def resolve_round(args: argparse.Namespace) -> str:
+    if args.round:
+        return args.round
+    return "flag" if args.flag_only else "exact"
+
+
 class Runner:
     def __init__(self, args: argparse.Namespace) -> None:
         self.args = args
         self.options = PortOptions(
-            division="safe" if args.safe else args.division,
-            round="exact" if args.safe else args.round,
+            division=resolve_division(args),
+            round=resolve_round(args),
             bytes_inference=not args.no_bytes_inference,
             todo_comments=not args.no_todo_comments,
             max_bytes=args.max_bytes,
@@ -162,9 +183,9 @@ class Runner:
         self.report_stream = sys.stderr
 
     # ---------------------------------------------------------------------------
-    def port_one(self, src: str, display: str) -> Tuple[Optional[PortResult], Optional[bytes]]:
+    def port_one(self, src: str, display: str, nofollow: bool = False) -> Tuple[Optional[PortResult], Optional[bytes]]:
         try:
-            data = read_regular_file(src, self.args.max_bytes)
+            data = read_regular_file(src, self.args.max_bytes, nofollow=nofollow)
         except (OSError, UnsafePathError) as exc:
             self._fail(display, str(exc))
             return None, None
@@ -259,12 +280,12 @@ class Runner:
                 if self.args.dry_run:
                     continue
                 try:
-                    data = read_regular_file(full, COPY_MAX_BYTES)
+                    data = read_regular_file(full, COPY_MAX_BYTES, nofollow=True)
                     write_atomic(dest, data, mode=output_mode_for(full), force=self.args.force, root=out_root_real)
                 except (OSError, UnsafePathError) as exc:
                     self._fail(display, f"copy failed: {exc}")
                 continue
-            result, data = self.port_one(full, display)
+            result, data = self.port_one(full, display, nofollow=True)
             if result is None:
                 continue
             self.emit(result, data, dest, output_mode_for(full), out_root_real)
@@ -359,6 +380,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         parser.print_usage(sys.stderr)
         print("pyporter: error: no input paths given", file=sys.stderr)
         return EXIT_USAGE
+    if args.safe and args.flag_only:
+        parser.error("--safe and --flag-only are mutually exclusive")
     if args.max_bytes <= 0:
         parser.error("--max-bytes must be positive")
     if args.output and (len(args.paths) != 1 or os.path.isdir(args.paths[0])):

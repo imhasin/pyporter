@@ -114,7 +114,7 @@
     "tp": 1
    }
   },
-  "pyporter": {
+  "pyporter --flag-only": {
    "category": {
     "f1": 0.9302325581395349,
     "fn": 2,
@@ -402,7 +402,7 @@
     "n/a"
    ]
   },
-  "pyporter": {
+  "pyporter --flag-only": {
    "01_print": [
     "yes",
     "yes"
@@ -488,7 +488,7 @@
     "n/a"
    ]
   },
-  "pyporter --safe": {
+  "pyporter": {
    "01_print": [
     "yes",
     "yes"
@@ -603,7 +603,7 @@
    "mb_per_s": 0.11373164793771141,
    "seconds": 0.808394159999807
   },
-  "pyporter": {
+  "pyporter --flag-only": {
    "bytes": 91940,
    "files": 210,
    "files_per_s": 15.619587309776893,
@@ -612,7 +612,7 @@
    "mb_per_s": 0.006838404082194703,
    "seconds": 13.444657392999943
   },
-  "pyporter --safe": {
+  "pyporter": {
    "bytes": 91940,
    "files": 210,
    "files_per_s": 16.138475744163863,
@@ -626,7 +626,7 @@
   "2to3": 2.503152881000233,
   "futurize": 2.7492583769997054,
   "modernize": 2.532511776000547,
-  "pyporter": 3.2743596619998243,
-  "pyporter --safe": 3.127029799999491
+  "pyporter --flag-only": 3.2743596619998243,
+  "pyporter": 3.127029799999491
  }
 }
