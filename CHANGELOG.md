@@ -7,6 +7,12 @@ All notable changes to this project are documented here. The format follows
 ## [Unreleased]
 
 ### Fixed
+- **`sys.exc_type` / `sys.exc_value` / `sys.exc_traceback`** → `sys.exc_info()[0]` / `[1]` /
+  `[2]`. These Python 2 post-mortem attributes on the `sys` module were removed in Python 3;
+  inside an `except` handler (the only place they hold a meaningful value) the `exc_info()`
+  tuple is the exact equivalent. Trailing attribute access (`sys.exc_value.args`) is preserved.
+  This is a relic in real OSCP exploit PoCs — e.g. CloudMe 1.11.2 (EDB-48389) does
+  `print sys.exc_value` in a bare `except:`, which raised `AttributeError` in Python 3 before.
 - **`ord(x)` iterating bytes** (`ord(c) for c in data` / `for c in data: ord(c)` where `data` is
   bytes): iterating bytes yields `int` in Python 3, so the `ord` is now dropped (it raised
   `TypeError` before). Only fires when the iterable is provably bytes. The two misdirected

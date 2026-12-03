@@ -53,6 +53,7 @@ pyporter targets a clean, Python 3-only result with no runtime dependency:
 | **codec methods** `.encode('hex'/'base64'/'zlib'/'bz2'/'rot13')`, chained `.encode('hex').decode('hex')` | `binascii` / `base64` / `zlib` / `bz2` / `codecs` calls (every call in a chain is converted) |
 | **`string` module functions** `string.join/split/upper/atoi/zfill/...`, `string.letters/uppercase/lowercase`, `from string import uppercase/lowercase/letters` | str methods / `int()` / `ascii_letters` / `ascii_uppercase as uppercase` (bare uses keep working) |
 | `sys.maxint`, `sys.setdefaultencoding`, `sys.exc_clear` | `sys.maxsize`; removed calls replaced by `pass` with a comment |
+| **`sys.exc_type` / `sys.exc_value` / `sys.exc_traceback`** | `sys.exc_info()[0]` / `[1]` / `[2]` (the Python 2 post-mortem attributes were removed; inside an `except` handler this is the exact equivalent). Fixes PoCs like CloudMe 1.11.2 (EDB-48389) that `print sys.exc_value` in a bare `except:` |
 | stdlib moves: `urllib/urllib2/urlparse`, `StringIO/cStringIO`, `ConfigParser`, `Queue`, `cPickle`, `httplib`, `Tkinter`, `cookielib`, `commands`, `itertools.izip/imap/ifilter`, … | new names (lib2to3) |
 | **modules lib2to3 does not map**: `md5`, `sha`, `sets`, `exceptions`, `UserDict` | `hashlib`, built-in `set`/`frozenset`, built-in exceptions, `collections` |
 | implicit relative imports | explicit `from . import x` when the sibling module exists (lib2to3) |
