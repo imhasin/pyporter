@@ -369,6 +369,14 @@ CODEC_REWRITES = {
     ("decode", "string-escape"): ("codecs", "codecs.escape_decode({x})[0]"),
 }
 
+# Python 2's post-mortem exception attributes on the sys module. They were
+# removed in Python 3; the equivalent is the tuple from sys.exc_info(), which
+# is what these mapped to all along inside an except handler (the only place
+# they carry a meaningful value). This is exactly the relic that breaks real
+# OSCP exploit PoCs - e.g. CloudMe 1.11.2 (EDB-48389) did `print sys.exc_value`
+# in a bare `except:`, which raises AttributeError in Python 3.
+SYS_EXC_INFO_INDEX = {"exc_type": 0, "exc_value": 1, "exc_traceback": 2}
+
 REMOVED_MODULES = {
     "popen2": "use subprocess",
     "mimetools": "use email",
@@ -411,6 +419,12 @@ def string_module_pass(tree: Base, ann: Annotator, stats: dict) -> None:
             continue
         if mod == "sys" and has_sys and attr in ("setdefaultencoding", "exc_clear"):
             _remove_or_flag_stmt(node, ann, stats, f"sys.{attr}() does not exist in Python 3")
+            continue
+        if mod == "sys" and has_sys and attr in SYS_EXC_INFO_INDEX:
+            # sys.exc_value -> sys.exc_info()[1] (and exc_type -> [0], exc_traceback -> [2]).
+            # upto=1 replaces `sys.<attr>`, keeping any trailing trailers (e.g. `.args`).
+            _replace_power_prefix(node, 1, f"sys.exc_info()[{SYS_EXC_INFO_INDEX[attr]}]")
+            _bump(stats, "sys-exc-info")
             continue
         if mod == "os" and attr == "getcwdu":
             continue  # handled by lib2to3

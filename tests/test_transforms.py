@@ -262,6 +262,25 @@ def test_setdefaultencoding_removed():
     assert "setdefaultencoding" not in o.split("#")[0] and "pass" in o
 
 
+@pytest.mark.parametrize("src,expected", [
+    ("import sys\nx = sys.exc_value\n", "import sys\nx = sys.exc_info()[1]\n"),
+    ("import sys\nx = sys.exc_type\n", "import sys\nx = sys.exc_info()[0]\n"),
+    ("import sys\nx = sys.exc_traceback\n", "import sys\nx = sys.exc_info()[2]\n"),
+    # trailing attribute access is preserved
+    ("import sys\nx = sys.exc_value.args\n", "import sys\nx = sys.exc_info()[1].args\n"),
+])
+def test_sys_exc_attributes_ported(src, expected):
+    assert out(src) == expected
+
+
+def test_cloudme_except_exc_value_regression():
+    # EDB-48389 (CloudMe 1.11.2) did `print sys.exc_value` in a bare except;
+    # that attribute is gone in Python 3 and must become sys.exc_info()[1].
+    o = out("import sys\ntry:\n    s.connect((ip, 8888))\nexcept:\n    print sys.exc_value\n")
+    assert "sys.exc_value" not in o
+    assert "print(sys.exc_info()[1])" in o
+
+
 # --- misc flags ----------------------------------------------------------------------------
 
 @pytest.mark.parametrize("src,cat", [
