@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-03
+
 ### Fixed
 - **`sys.exc_type` / `sys.exc_value` / `sys.exc_traceback`** → `sys.exc_info()[0]` / `[1]` /
   `[2]`. These Python 2 post-mortem attributes on the `sys` module were removed in Python 3;
