@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-03
+
+### Fixed
+- `pyporter --version`, `pyporter.__version__` and the package metadata still reported
+  `2.0.0` in the 2.1.0 release. They now carry the release version.
+
 ## [2.1.0] - 2026-12-03
 
 ### Fixed
@@ -117,6 +123,8 @@ accepted.
   output), golden files, transform unit tests, CLI path-safety tests, hostile-input tests.
 - `bench/run_benchmark.py` comparing pyporter, 2to3, futurize and python-modernize.
 
-[Unreleased]: https://github.com/imhasin/pyporter/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/imhasin/pyporter/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/imhasin/pyporter/compare/v2.1.0...v2.1.1
+[2.1.0]: https://github.com/imhasin/pyporter/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/imhasin/pyporter/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/imhasin/pyporter/releases/tag/v1.0.0

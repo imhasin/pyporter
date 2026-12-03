@@ -71,7 +71,7 @@ cat old.py | pyporter - > new.py
 
 ```json
 {
-  "version": "2.0.0",
+  "version": "2.1.1",
   "files": [{
     "file": "app.py", "output": "app.py3.py", "ok": true, "changed": true,
     "grammar": "python2", "encoding": "utf-8",
