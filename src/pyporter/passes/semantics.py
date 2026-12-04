@@ -373,7 +373,7 @@ CODEC_REWRITES = {
 # removed in Python 3; the equivalent is the tuple from sys.exc_info(), which
 # is what these mapped to all along inside an except handler (the only place
 # they carry a meaningful value). This is exactly the relic that breaks real
-# OSCP exploit PoCs - e.g. CloudMe 1.11.2 (EDB-48389) did `print sys.exc_value`
+# real-world exploit PoCs - e.g. CloudMe 1.11.2 (EDB-48389) did `print sys.exc_value`
 # in a bare `except:`, which raises AttributeError in Python 3.
 SYS_EXC_INFO_INDEX = {"exc_type": 0, "exc_value": 1, "exc_traceback": 2}
 
