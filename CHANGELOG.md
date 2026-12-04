@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-04
+
+### Changed
+- Documentation only: README usage section, a complete user manual (`docs/manual.md`), and
+  certification/lab-platform wording removed from docs, comments and this changelog. No change
+  to porting behaviour; released so installs from the latest tag match `main`.
+
 ## [2.1.1] - 2026-12-03
 
 ### Fixed
@@ -123,7 +130,8 @@ accepted.
   output), golden files, transform unit tests, CLI path-safety tests, hostile-input tests.
 - `bench/run_benchmark.py` comparing pyporter, 2to3, futurize and python-modernize.
 
-[Unreleased]: https://github.com/imhasin/pyporter/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/imhasin/pyporter/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/imhasin/pyporter/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/imhasin/pyporter/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/imhasin/pyporter/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/imhasin/pyporter/compare/v1.0.0...v2.0.0
