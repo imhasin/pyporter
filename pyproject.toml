@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyporter"
-version = "2.1.1"
+version = "2.1.2"
 description = "Static, safety-first Python 2 to Python 3 porter: lib2to3 fixers plus type-aware passes for division, bytes/str, cmp and more"
 readme = "README.md"
 requires-python = ">=3.9"
