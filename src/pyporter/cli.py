@@ -8,7 +8,9 @@ import difflib
 import fnmatch
 import json
 import os
+import re
 import signal
+import stat
 import sys
 import threading
 from typing import List, Optional, Tuple
@@ -145,6 +147,31 @@ PASSES = [
 ]
 
 
+# C0/C1 controls, DEL and Unicode bidi/line-separator controls: never let these reach a terminal.
+_UNSAFE_TEXT = re.compile("[\x00-\x1f\x7f-\x9f\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]")
+
+
+def safe_text(text: object) -> str:
+    """Escape control characters in text taken from input paths or source code before it is
+    printed (a hostile file name must not be able to emit terminal escape sequences)."""
+    return _UNSAFE_TEXT.sub(lambda m: "\\x%02x" % ord(m.group()) if ord(m.group()) < 0x100 else "\\u%04x" % ord(m.group()), str(text))
+
+
+def open_report_file(path: str):
+    """Open the --report-file target without following a symlink at the destination; new
+    files are created 0600 (reports list file names and review notes taken from the input)."""
+    flags = os.O_WRONLY | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NONBLOCK", 0)
+    fd = os.open(path, flags, 0o600)
+    try:
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise OSError(f"{path}: not a regular file")
+        os.ftruncate(fd, 0)
+        return os.fdopen(fd, "w", encoding="utf-8")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
 def _default_output(path: str, suffix: str) -> str:
     base = path[:-3] if path.endswith(".py") else path
     return base + suffix
@@ -235,7 +262,7 @@ class Runner:
     def _print_diff(self, result: PortResult, original: bytes, dest: Optional[str]) -> None:
         before = original.decode(result.encoding if result.encoding else "utf-8", errors="replace").splitlines(keepends=True)
         after = (result.output or "").splitlines(keepends=True)
-        diff = difflib.unified_diff(before, after, fromfile=result.filename, tofile=dest or result.filename + " (ported)")
+        diff = difflib.unified_diff(before, after, fromfile=safe_text(result.filename), tofile=safe_text(dest or result.filename + " (ported)"))
         sys.stdout.writelines(diff)
         sys.stdout.flush()
 
@@ -316,7 +343,7 @@ class Runner:
         stream = self.report_stream
         close = False
         if self.args.report_file:
-            stream = open(self.args.report_file, "w", encoding="utf-8")
+            stream = open_report_file(self.args.report_file)
             close = True
         try:
             if fmt == "json":
@@ -347,17 +374,17 @@ class Runner:
         for r, dest in self.results:
             if r.errors:
                 for e in r.errors:
-                    stream.write(f"ERROR {r.filename}: {e}\n")
+                    stream.write(f"ERROR {safe_text(r.filename)}: {safe_text(e)}\n")
             if quiet:
                 continue
             if not r.errors or r.output is not None:
                 target = dest or "(not written)"
-                stream.write(f"{r.filename} -> {target}: {sum(r.changes.values())} changes, {len(r.todos)} TODOs\n")
+                stream.write(f"{safe_text(r.filename)} -> {safe_text(target)}: {sum(r.changes.values())} changes, {len(r.todos)} TODOs\n")
             for w in r.warnings:
-                stream.write(f"  warning: {w}\n")
+                stream.write(f"  warning: {safe_text(w)}\n")
             for t in sorted(r.todos, key=lambda t: (t.output_line or t.line)):
                 where = t.output_line or t.line
-                stream.write(f"  {dest or r.filename}:{where}: [{t.category}] {t.message}\n")
+                stream.write(f"  {safe_text(dest or r.filename)}:{where}: [{t.category}] {safe_text(t.message)}\n")
         s = self.summary()
         stream.write(
             f"pyporter: {s['files']} file(s), {s['changed']} changed, {s['failed']} failed, "
@@ -413,7 +440,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     except KeyboardInterrupt:
         print("pyporter: interrupted", file=sys.stderr)
         return 130
-    runner.report()
+    try:
+        runner.report()
+    except OSError as exc:
+        print(f"pyporter: cannot write report: {safe_text(exc.strerror or exc)}", file=sys.stderr)
+        runner.failures += 1
     if runner.failures:
         return EXIT_ERRORS
     if args.strict and any(r.todos for r, _ in runner.results):

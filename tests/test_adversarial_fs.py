@@ -116,3 +116,29 @@ def test_hostile_encodings_never_crash(tmp_path, blob):
     src = tmp_path / "e.py"
     src.write_bytes(blob)
     assert main([str(src), "--report", "none"]) in (0, 1)
+
+
+@posix_only
+def test_report_escapes_control_chars_in_file_names(tmp_path, capsys):
+    src = _tree(tmp_path)
+    (src / "e\x1b[31mvil\x1b]0;pwn\x07.py").write_text("print 'x'\n")
+    rc = main([str(src), "-d", str(tmp_path / "out")])
+    assert rc == 0
+    err = capsys.readouterr().err
+    assert "\x1b" not in err and "\x07" not in err
+    assert "\\x1b" in err
+
+
+@posix_only
+def test_report_file_does_not_follow_symlink_and_is_private(tmp_path):
+    src = _tree(tmp_path)
+    victim = tmp_path / "victim"
+    victim.write_text("keep")
+    (tmp_path / "rep.json").symlink_to(victim)
+    rc = main([str(src), "-d", str(tmp_path / "out"), "--report", "json", "--report-file", str(tmp_path / "rep.json")])
+    assert rc == 1
+    assert victim.read_text() == "keep"
+    fresh = tmp_path / "fresh.json"
+    rc = main([str(src), "-d", str(tmp_path / "out2"), "--report", "json", "--report-file", str(fresh)])
+    assert rc == 0
+    assert stat.S_IMODE(fresh.stat().st_mode) == 0o600

@@ -61,7 +61,7 @@ Outputs keep the input's permission bits.
 | Option | Default | Meaning |
 |---|---|---|
 | `--report {text,json,none}` | `text` | report format, written to stderr |
-| `--report-file FILE` | stderr | write the report to FILE; must not be an input file or inside an input directory |
+| `--report-file FILE` | stderr | write the report to FILE (created 0600; a symlink at FILE is refused); must not be an input file or inside an input directory |
 | `--strict` | off | exit 3 if any TODO was emitted and nothing failed |
 | `-q, --quiet` | off | text report: errors and the summary line only |
 | `--list-fixers` | | list the pyporter passes and the lib2to3 (fissix) fixers, then exit 0 |

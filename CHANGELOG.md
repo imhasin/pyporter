@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+- Text report and `--diff` headers escape control characters in file names, error text and
+  review notes, so a hostile file name can no longer inject terminal escape sequences.
+- `--report-file` no longer follows a symlink at the destination, refuses non-regular files and
+  creates new files with mode 0600. An unwritable report target now exits 1 with a message
+  instead of a traceback.
+
 ## [2.1.2] - 2026-12-04
 
 ### Changed
