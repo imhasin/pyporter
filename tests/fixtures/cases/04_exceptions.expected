@@ -1,0 +1,4 @@
+caught bad value
+caught MyError ('custom',)
+key 'missing'
+std wrapped
